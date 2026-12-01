@@ -110,7 +110,7 @@ PRODUCTS = [
     DemoProduct("PP-G-HOL", "Holiday Gift Set (3 mini candles)", "Gift Sets", 64, 21.50, 1.0, "holiday", 2, 20),
     DemoProduct("PP-G-SPA", "Spa Day Gift Set", "Gift Sets", 58, 19.80, 0.4, "spring", 2, 150),
     DemoProduct("PP-C-TRV", "Travel Tin Candle 4oz", "Candles", 14, 5.90, 1.2, "flat", 2, 70),
-    # Looks popular but loses money once fees, shipping and discounts are counted:
+    # Sells a lot, but thin margin once fees, shipping and discounts are counted:
     DemoProduct("PP-C-MINI", "Mini Votive 2oz", "Candles", 8, 3.60, 1.5, "flat", 2, 40),
 ]
 

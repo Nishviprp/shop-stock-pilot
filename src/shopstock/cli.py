@@ -108,6 +108,83 @@ def cmd_backtest(args) -> int:
     return 0
 
 
+def cmd_sync(args) -> int:
+    from .connectors import ShopifyError, WooError, sync_shopify, sync_woocommerce
+    from .planner import effective_settings
+
+    fn = sync_shopify if args.platform == "shopify" else sync_woocommerce
+    try:
+        with session_scope() as s:
+            results = fn(s, effective_settings(s), since=args.since)
+    except (ShopifyError, WooError) as e:
+        print(f"✘ {e}", file=sys.stderr)
+        return 1
+    for r in results:
+        print(f"✔ {r.summary()}")
+    return 0
+
+
+def cmd_profit(args) -> int:
+    from .analytics import profit_report
+
+    with session_scope() as s:
+        r = profit_report(s, days=args.days)
+    sm = r.summary
+    print(
+        f"{r.start} → {r.end}: {sm['orders']:,} orders, net revenue ${sm['net_revenue']:,.2f}, "
+        f"net profit ${sm['net_profit']:,.2f} ({sm['net_margin_pct']}%)"
+    )
+    cols = ["sku", "name", "quantity", "net_revenue", "cogs", "fees", "shipping", "ads", "net_profit", "margin_pct"]
+    with pd.option_context("display.width", 200, "display.max_colwidth", 30):
+        print(r.by_product[cols].to_string(index=False))
+    return 0
+
+
+def cmd_alerts(args) -> int:
+    from .analytics import profit_report
+    from .engine.alerts import build_alerts
+    from .planner import build_plan, effective_settings
+
+    with session_scope() as s:
+        st = effective_settings(s)
+        plan = build_plan(s)
+        prof = profit_report(s, days=90, compare=False)
+    alerts = build_alerts(plan.table, prof.by_product, st.overstock_days, st.dead_stock_days)
+    icons = {"critical": "🔴", "warning": "🟠", "info": "🔵"}
+    for a in alerts:
+        print(f"{icons[a.severity]} {a.title}\n   {a.message}\n   → {a.action}")
+    if not alerts:
+        print("No alerts — all good.")
+    return 0
+
+
+def cmd_po(args) -> int:
+    from pathlib import Path
+
+    from .planner import build_plan, effective_settings
+    from .purchase_orders import draft_purchase_orders, po_email, po_pdf, po_total
+
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    with session_scope() as s:
+        st = effective_settings(s)
+        res = draft_purchase_orders(s, build_plan(s))
+        for po in res.created:
+            (out / f"{po.number}.pdf").write_bytes(po_pdf(po, st))
+            subject, body = po_email(po, st)
+            (out / f"{po.number}-email.txt").write_text(
+                f"To: {po.supplier.email}\nSubject: {subject}\n\n{body}", encoding="utf-8"
+            )
+            print(f"✔ {po.number} → {po.supplier.name}: {len(po.lines)} items, ${po_total(po):,.2f}")
+    for w in res.warnings:
+        print(f"! {w}")
+    if res.created:
+        print(f"Saved PDFs and email text to {out}/")
+    else:
+        print("Nothing to order right now.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="ssp", description="shop-stock-pilot — inventory + profit copilot")
     p.add_argument("--version", action="version", version=f"shop-stock-pilot {__version__}")
@@ -136,6 +213,22 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--days", type=int, default=28)
     b.add_argument("--as-of", type=_date, default=None)
     b.set_defaults(func=cmd_backtest)
+
+    sy = sub.add_parser("sync", help="pull orders + products from your store's API")
+    sy.add_argument("platform", choices=["shopify", "woocommerce"])
+    sy.add_argument("--since", type=_date, default=None, help="only orders created on/after this date")
+    sy.set_defaults(func=cmd_sync)
+
+    pr = sub.add_parser("profit", help="true profit per product")
+    pr.add_argument("--days", type=int, default=30)
+    pr.set_defaults(func=cmd_profit)
+
+    al = sub.add_parser("alerts", help="stockout, overstock, dead stock, slow movers, money losers")
+    al.set_defaults(func=cmd_alerts)
+
+    po = sub.add_parser("po", help="draft purchase orders (PDF + email text) for everything to reorder")
+    po.add_argument("--out", default="exports/purchase_orders")
+    po.set_defaults(func=cmd_po)
     return p
 
 
