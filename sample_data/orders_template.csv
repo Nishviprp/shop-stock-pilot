@@ -1,0 +1,3 @@
+Order ID,Order Date,SKU,Product Name,Quantity,Unit Price,Discount,Shipping Charged,Shipping Cost,Tax,Order Total,Status
+A-1,2026-10-01,PP-C-BAL-8,Balsam Fir Candle 8oz,2,32.00,0,0,7.10,4.24,68.24,paid
+A-2,2026-10-02,PP-C-VAN-8,Vanilla Bean Candle 8oz,1,28.00,2.80,6.95,6.20,1.67,33.82,paid

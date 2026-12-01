@@ -1,0 +1,8 @@
+Name,Email,Financial Status,Paid at,Fulfillment Status,Currency,Subtotal,Shipping,Taxes,Total,Discount Code,Discount Amount,Shipping Method,Created at,Lineitem quantity,Lineitem name,Lineitem price,Lineitem compare at price,Lineitem sku,Lineitem requires shipping,Lineitem taxable,Lineitem fulfillment status,Refunded Amount,Vendor
+#1001,amy@example.com,paid,2026-10-01 09:15:02 -0400,fulfilled,USD,64.00,0.00,4.24,68.24,,0.00,Free Shipping,2026-10-01 09:14:40 -0400,2,Balsam Fir Candle 8oz,32.00,,PP-C-BAL-8,true,true,fulfilled,0.00,Garden State Wax Supply
+#1002,ben@example.com,paid,2026-10-01 13:02:11 -0400,fulfilled,USD,44.00,6.95,2.39,47.43,FALL10,4.40,Standard,2026-10-01 13:01:55 -0400,1,Vanilla Bean Candle 8oz,28.00,,PP-C-VAN-8,true,true,fulfilled,0.00,Garden State Wax Supply
+#1002,,,,,,,,,,,,,2026-10-01 13:01:55 -0400,1,Wick Trimmer,16.00,,PP-A-TRM,true,true,fulfilled,,Blue Ridge Glassworks
+#1003,cara@example.com,refunded,2026-10-02 18:40:00 -0400,fulfilled,USD,32.00,6.95,2.12,41.07,,0.00,Standard,2026-10-02 18:39:31 -0400,1,Pumpkin Spice Candle 8oz,32.00,,PP-C-PUM-8,true,true,fulfilled,41.07,Garden State Wax Supply
+#1004,dan@example.com,paid,2026-10-03 08:05:00 -0400,unfulfilled,USD,76.00,0.00,5.03,81.03,,0.00,Free Shipping,2026-10-03 08:04:12 -0400,1,Holiday Gift Set (3 mini candles),64.00,,PP-G-HOL,true,true,pending,0.00,Pacific Fragrance Imports
+#1004,,,,,,,,,,,,,2026-10-03 08:04:12 -0400,1,Wax Melts - Balsam Fir,12.00,,PP-W-BAL,true,true,pending,,Garden State Wax Supply
+#1005,eve@example.com,voided,,,USD,32.00,6.95,2.12,41.07,,0.00,Standard,2026-10-03 11:00:00 -0400,1,Balsam Fir Candle 8oz,32.00,,PP-C-BAL-8,true,true,,0.00,Garden State Wax Supply

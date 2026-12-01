@@ -1,0 +1,7 @@
+Handle,Title,Body (HTML),Vendor,Product Category,Type,Tags,Published,Option1 Name,Option1 Value,Variant SKU,Variant Inventory Qty,Variant Price,Variant Compare At Price,Cost per item,Status
+balsam-fir-candle,Balsam Fir Candle,<p>Hand-poured soy candle</p>,Garden State Wax Supply,Home & Garden > Decor > Candles,Candles,holiday,TRUE,Size,8oz,PP-C-BAL-8,58,32.00,,8.40,active
+balsam-fir-candle,,,,,,,,,16oz,PP-C-BAL-16,32,48.00,,12.80,active
+vanilla-bean-candle,Vanilla Bean Candle,<p>Warm vanilla</p>,Garden State Wax Supply,Home & Garden > Decor > Candles,Candles,,TRUE,Size,8oz,PP-C-VAN-8,132,28.00,,7.10,active
+wick-trimmer,Wick Trimmer,,Blue Ridge Glassworks,Home & Garden > Decor,Accessories,,TRUE,Title,Default Title,PP-A-TRM,111,16.00,,4.30,active
+holiday-gift-set,Holiday Gift Set (3 mini candles),,Pacific Fragrance Imports,Home & Garden > Decor > Candles,Gift Sets,gift,TRUE,Title,Default Title,PP-G-HOL,99,64.00,,21.50,active
+patchouli-candle,Patchouli Dream Candle,,Garden State Wax Supply,Home & Garden > Decor > Candles,Candles,,FALSE,Size,8oz,PP-C-PAT-8,140,30.00,,7.40,archived

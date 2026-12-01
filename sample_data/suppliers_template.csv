@@ -1,0 +1,4 @@
+Supplier,Email,Contact,Lead Time Days,Lead Time Std Days,MOQ,Case Pack,Min Order Value,SKUs,Notes
+Garden State Wax Supply,orders@gardenstatewax.example,Maria Lopez,10,2,24,12,0,PP-C-BAL-8;PP-C-VAN-8;PP-C-PAT-8,Local (Newark NJ). Net 30.
+Blue Ridge Glassworks,sales@blueridgeglass.example,Tom Becker,21,4,48,24,0,PP-C-BAL-16;PP-A-TRM,Vessels and accessories
+Pacific Fragrance Imports,po@pacificfragrance.example,Kenji Mori,45,10,100,50,1500,PP-G-HOL,Ships from overseas - order early for Q4

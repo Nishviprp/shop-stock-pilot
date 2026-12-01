@@ -1,0 +1,4 @@
+Sale Date,Item Name,Buyer,Quantity,Price,Coupon Code,Coupon Details,Discount Amount,Shipping Discount,Order Shipping,Order Sales Tax,Item Total,Currency,Transaction ID,Listing ID,Date Paid,Date Shipped,Ship City,Ship State,Ship Zipcode,Ship Country,Order ID,Variations,Order Type,Listings Type,Payment Type,SKU
+10/06/26,Fig & Cassis Candle 8oz,ivy_k,1,34.00,,,0.00,0.00,6.95,2.25,34.00,USD,3901001,1501001,10/06/26,10/07/26,Austin,TX,78701,United States,2100000101,Size:8oz,online,listing,online_cc,PP-C-FIG-8
+10/06/26,Brass Candle Snuffer,ivy_k,1,18.00,,,0.00,0.00,6.95,2.25,18.00,USD,3901002,1501002,10/06/26,10/07/26,Austin,TX,78701,United States,2100000101,,online,listing,online_cc,PP-A-SNF
+10/07/26,Travel Tin Candle 4oz,jon_r,3,14.00,SAVE10,10% off,4.20,0.00,6.95,2.50,42.00,USD,3901003,1501003,10/07/26,10/08/26,Denver,CO,80202,United States,2100000102,,online,listing,online_cc,PP-C-TRV
