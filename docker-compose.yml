@@ -1,0 +1,57 @@
+# Start:            docker compose up -d            → dashboard http://localhost:8501
+# With free AI:     docker compose --profile ollama up -d
+#                   docker compose exec ollama ollama pull llama3.2:3b
+# With Postgres:    set SSP_DATABASE_URL=postgresql://shopstock:shopstock@postgres:5432/shopstock in .env
+#                   docker compose --profile postgres up -d
+
+x-app: &app
+  build: .
+  image: shop-stock-pilot:latest
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+  volumes:
+    - ./data:/app/data
+    - ./exports:/app/exports
+  restart: unless-stopped
+
+services:
+  dashboard:
+    <<: *app
+    ports:
+      - "127.0.0.1:8501:8501"
+
+  api:
+    <<: *app
+    command: ["uvicorn", "shopstock.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: shopstock
+      POSTGRES_PASSWORD: shopstock
+      POSTGRES_DB: shopstock
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  ollama:
+  pgdata:

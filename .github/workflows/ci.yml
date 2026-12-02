@@ -24,3 +24,19 @@ jobs:
         run: ruff check src tests dashboard
       - name: Tests
         run: pytest --cov=shopstock --cov-report=term-missing:skip-covered
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t shop-stock-pilot:ci .
+      - name: Smoke test (demo data + API)
+        run: |
+          mkdir -p data && chmod 777 data
+          docker run --rm -v "$PWD/data:/app/data" shop-stock-pilot:ci ssp demo
+          docker run -d --name api -p 8000:8000 -v "$PWD/data:/app/data" shop-stock-pilot:ci \
+            uvicorn shopstock.api:app --host 0.0.0.0 --port 8000
+          for i in $(seq 1 30); do curl -fs localhost:8000/health && break; sleep 1; done
+          curl -fs "localhost:8000/api/plan?only_reorder=true" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d['items'], d; print(len(d['items']), 'items to reorder')"
+          docker logs api
