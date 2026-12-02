@@ -260,8 +260,10 @@ def load_demo(session: Session, as_of: date | None = None, days: int = 730, seed
     # ----- products with stock levels -----------------------------------------------------------
     prod_rows = []
     for i, p in enumerate(PRODUCTS, start=1):
-        recent = units[p.sku][-21:].mean() if len(units[p.sku]) else 0
-        on_hand = p.fixed_stock if p.fixed_stock is not None else int(round(recent * p.cover_days))
+        # recent selling rate: 3 weeks for fast sellers, 90 days for slow ones (avoids a random zero streak)
+        arr = units[p.sku]
+        recent = arr[-21:].mean() if arr[-21:].sum() >= 10 else arr[-90:].mean()
+        on_hand = p.fixed_stock if p.fixed_stock is not None else max(int(round(recent * p.cover_days)), 1)
         prod_rows.append(
             dict(
                 id=i,

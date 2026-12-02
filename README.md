@@ -114,7 +114,7 @@ Everything is explainable — no black box.
 
 ## AI — optional and private
 
-Answers are always computed from your numbers first. An LLM only rewrites them in friendlier words and handles free-form questions; it is told to use only the data it is given, and every chat answer shows the data behind it.
+Common questions (reorder, run out, losing money, cash stuck, profit, forecast, suppliers, a product) always get the **exact computed answer** — never rewritten by an LLM, because small local models drop quantities and mislabel items. The LLM only answers free-form questions the rules don't recognise (grounded in your summary + reorder list) and adds a short, number-free opening line to the weekly summary. Every chat answer shows the data behind it.
 
 | `SSP_LLM_PROVIDER` | Cost | Notes |
 |---|---|---|

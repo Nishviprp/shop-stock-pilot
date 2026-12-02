@@ -26,7 +26,8 @@ def facts(demo_session):
         ("what are my best sellers", "best"),
         ("any purchase orders on the way?", "suppliers"),
         ("forecast for next month", "forecast"),
-        ("hi there", "summary"),
+        ("give me a weekly summary", "summary"),
+        ("hi there", "general"),
     ],
 )
 def test_intents(q, intent):
@@ -58,7 +59,7 @@ def test_offline_answers(demo_session, facts):
     assert a.intent == "product" and "Patchouli" in a.text
     a = ask(demo_session, "any purchase orders on the way?", llm=off, facts=facts)
     assert "PO-1001" in a.text
-    assert a.provider.startswith("Offline")
+    assert a.provider == "Calculated from your data"
 
 
 def fake_llm(provider, reply="Polished answer.", status=200):
@@ -80,13 +81,14 @@ def fake_llm(provider, reply="Polished answer.", status=200):
 
 
 @pytest.mark.parametrize(
-    "provider,key", [("ollama", {}), ("openai", {"openai_api_key": "sk-x"}), ("anthropic", {"anthropic_api_key": "sk-ant"})]
+    "provider,key",
+    [("ollama", {}), ("openai", {"openai_api_key": "sk-x"}), ("anthropic", {"anthropic_api_key": "sk-ant"})],
 )
-def test_llm_providers_get_grounded_data(demo_session, facts, provider, key):
+def test_llm_only_answers_unrecognised_questions(demo_session, facts, provider, key):
     http, seen = fake_llm(provider)
     llm = get_llm(Settings(llm_provider=provider, **key), http=http)
-    a = ask(demo_session, "What should I reorder this week?", llm=llm, facts=facts)
-    assert a.text == "Polished answer." and provider.title() in a.provider
+    a = ask(demo_session, "Any tips to grow my store?", llm=llm, facts=facts)
+    assert a.intent == "general" and a.text == "Polished answer." and provider.title() in a.provider
     body = json.dumps(seen["body"])
     assert "Cinnamon Clove Candle 8oz" in body  # the real data is in the prompt
     assert "ONLY the facts" in body
@@ -96,18 +98,36 @@ def test_llm_providers_get_grounded_data(demo_session, facts, provider, key):
         assert seen["body"]["stream"] is False
 
 
+def test_recognised_questions_never_rewritten(demo_session, facts):
+    http, seen = fake_llm("openai", reply="All 7 products are out of stock!")
+    llm = get_llm(Settings(llm_provider="openai", openai_api_key="sk"), http=http)
+    a = ask(demo_session, "What should I reorder this week?", llm=llm, facts=facts)
+    assert "out of stock!" not in a.text and "**" in a.text  # exact quantities kept
+    assert not seen  # the LLM was not called
+    assert a.provider == "Calculated from your data"
+
+
 def test_llm_failure_falls_back(demo_session, facts):
     http, _ = fake_llm("openai", status=500)
     llm = get_llm(Settings(llm_provider="openai", openai_api_key="sk"), http=http)
-    a = ask(demo_session, "What should I reorder this week?", llm=llm, facts=facts)
+    a = ask(demo_session, "Any tips to grow my store?", llm=llm, facts=facts)
     assert "Reorder" in a.text and "unavailable" in a.provider
 
 
-def test_weekly_summary_with_llm(demo_session):
-    http, seen = fake_llm("anthropic", reply="### Hi!\nShort note.")
+def test_weekly_summary_llm_adds_intro_only(demo_session):
+    http, _ = fake_llm("anthropic", reply="A strong holiday week — get the Balsam Fir reorder out today.")
     llm = get_llm(Settings(llm_provider="anthropic", anthropic_api_key="k"), http=http)
     text, who = weekly_summary(demo_session, llm=llm)
-    assert text.startswith("### Hi!") and "Anthropic" in who
+    exact = weekly_summary_offline(gather(demo_session))
+    assert "A strong holiday week" in text and "intro only" in who
+    assert exact.split("\n", 1)[1].strip() in text  # the exact report body is unchanged
+
+
+def test_weekly_summary_rejects_intro_with_numbers(demo_session):
+    http, _ = fake_llm("ollama", reply="You sold 9,999 candles and made $1M!")
+    llm = get_llm(Settings(llm_provider="ollama"), http=http)
+    text, who = weekly_summary(demo_session, llm=llm)
+    assert "9,999" not in text and "skipped" in who
 
 
 def test_auto_provider_picks_offline_without_keys_or_ollama():

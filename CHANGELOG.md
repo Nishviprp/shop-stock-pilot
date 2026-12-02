@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.1 — 2026-12-02
+
+- Ask Stock Pilot: recognised questions now always show the exact calculated answer; the LLM no longer rewrites them
+  (tested with llama3.2:3b on Windows — it dropped order quantities and called every item "out of stock").
+  The LLM now only answers unrecognised questions, and only adds a short number-free intro to the weekly summary.
+- Demo store: slow sellers no longer start at 0 stock by chance (stock was based on only 3 weeks of sales).
+- Windows launcher verified on a real PC.
+
 ## v0.1.0 — 2026-12-02
 
 First release.

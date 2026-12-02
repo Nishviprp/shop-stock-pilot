@@ -149,31 +149,43 @@ def weekly_summary_offline(f: Facts) -> str:
     return "\n".join(lines)
 
 
+INTRO_PROMPT = (
+    "Write ONE or TWO short, warm sentences to open this week's store report for the owner: say how the week felt "
+    "and what the single most important action is. Do NOT write any numbers, prices, quantities or dates — the exact "
+    "figures follow below your sentences. Mention at most two product names, copied exactly from the DATA."
+)
+
+
+def _safe_intro(text: str, draft: str) -> str | None:
+    """Keep an LLM intro only if it is short and contains no numbers (numbers come from the exact report)."""
+    text = (text or "").strip().strip('"')
+    if not text or len(text) > 400 or re.search(r"\d", text):
+        return None
+    return text
+
+
 def weekly_summary(session: Session, llm: LLM | None = None) -> tuple[str, str]:
-    """Returns (markdown, provider label). Falls back to the offline text if the LLM fails."""
+    """Returns (markdown, provider label).
+
+    The report body is always the exact, computed text. An LLM (if available) only adds a short opening line
+    without numbers — small local models are unreliable at copying figures.
+    """
     f = gather(session)
     draft = weekly_summary_offline(f)
     llm = llm or get_llm(f.settings)
     if llm.provider == "offline":
         return draft, llm.label
     try:
-        text = llm.complete(
-            SYSTEM_PROMPT,
-            [
-                {
-                    "role": "user",
-                    "content": (
-                        "Rewrite this weekly store report so it reads like a short, warm note from a helpful operations "
-                        "manager. Keep every number, product name and the markdown headings/bullets. Start with the single most "
-                        f"important action.\n\nDATA:\n{draft}"
-                    ),
-                }
-            ],
-            max_tokens=900,
+        intro = _safe_intro(
+            llm.complete(SYSTEM_PROMPT + " " + INTRO_PROMPT, [{"role": "user", "content": f"DATA:\n{draft}"}], max_tokens=120),
+            draft,
         )
-        return (text or draft), llm.label
     except LLMError:
         return draft, "Offline (AI unavailable)"
+    if not intro:
+        return draft, "Offline (AI intro skipped)"
+    heading, _, body = draft.partition("\n")
+    return f"{heading}\n\n_{intro}_\n{body}", f"{llm.label} (intro only)"
 
 
 # ---------------------------------------------------------------------------------------------
@@ -257,7 +269,7 @@ def detect_intent(q: str) -> str:
     for intent, keys in INTENTS:
         if any(k in ql for k in keys):
             return intent
-    return "summary"
+    return "general"  # not recognised -> the LLM (if any) answers from the store summary
 
 
 def match_products(q: str, table: pd.DataFrame, limit: int = 3) -> pd.DataFrame:
@@ -306,7 +318,7 @@ def answer_offline(f: Facts, question: str) -> Answer:
     matched = match_products(question, f.plan.table)
     if (
         not matched.empty
-        and intent in ("summary", "forecast", "stockout", "reorder", "best", "profit")
+        and intent in ("summary", "general", "forecast", "stockout", "reorder", "best", "profit")
         and (intent != "reorder" or len(matched) <= 3)
     ):
         if intent not in ("best", "profit") or len(matched) == 1:
@@ -413,7 +425,7 @@ def answer_offline(f: Facts, question: str) -> Answer:
             due = f", due {p['expected']:%b %d}" if p["expected"] else ""
             lines.append(f"- {p['number']} · {p['supplier']} · {p['status']} · {p['units']} units · {m(p['value'])}{due}")
         return Answer("\n".join(lines), intent, pd.DataFrame(f.open_pos))
-    return Answer(weekly_summary_offline(f), "summary")
+    return Answer(weekly_summary_offline(f), "summary" if intent == "summary" else "general")
 
 
 def ask(
@@ -422,10 +434,20 @@ def ask(
     f = facts or gather(session)
     base = answer_offline(f, question)
     base.suggestions = [s for s in SUGGESTIONS if s.lower() != question.lower()][:3]
+    # Recognised questions get the exact computed answer — never rewritten by an LLM,
+    # because small local models drop quantities and mislabel items. The LLM only handles
+    # questions the rules don't recognise, grounded in the store summary + reorder list.
+    if base.intent != "general":
+        base.provider = "Calculated from your data"
+        return base
     llm = llm or get_llm(f.settings)
     if llm.provider == "offline":
         return base
     data = base.text
+    if not f.reorder.empty:
+        data += "\n\nREORDER LIST (CSV):\n" + f.reorder[["name", "status", "on_hand", "order_qty", "supplier"]].head(15).to_csv(
+            index=False
+        )
     if base.table is not None and not base.table.empty:
         data += "\n\nTABLE (CSV):\n" + base.table.head(15).to_csv(index=False)
     data += f"\n\nStore: {f.settings.store_name}. Data up to {f.as_of:%B %d, %Y}. Currency: USD."
