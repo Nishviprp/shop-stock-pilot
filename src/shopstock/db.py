@@ -33,6 +33,10 @@ def make_engine(url: str | None = None) -> Engine:
     kwargs = {"future": True}
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
+        if url in ("sqlite://", "sqlite:///:memory:"):
+            from sqlalchemy.pool import StaticPool
+
+            kwargs["poolclass"] = StaticPool  # one shared in-memory DB across threads
     engine = create_engine(url, **kwargs)
     if url.startswith("sqlite"):
 

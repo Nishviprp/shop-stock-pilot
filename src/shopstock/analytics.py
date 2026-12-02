@@ -127,7 +127,7 @@ def daily_kpis(report: ProfitReport) -> pd.DataFrame:
         net_profit=("net_profit", "sum"),
     )
     idx = pd.date_range(report.start, report.end, freq="D")
-    return d.reindex(idx, fill_value=0).rename_axis("date").reset_index().round(2)
+    return d.reindex(idx, fill_value=0).round(2).rename_axis("date").reset_index()
 
 
 def pct_change(cur: float, prev: float | None) -> float | None:

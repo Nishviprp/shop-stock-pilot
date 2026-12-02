@@ -185,6 +185,71 @@ def cmd_po(args) -> int:
     return 0
 
 
+def cmd_dashboard(args) -> int:
+    import subprocess
+    from pathlib import Path
+
+    app = Path(__file__).resolve().parents[2] / "dashboard" / "app.py"
+    if not app.exists():
+        print("dashboard/app.py not found — run this from a clone of the repository.", file=sys.stderr)
+        return 1
+    cmd = [
+        sys.executable,
+        "-m",
+        "streamlit",
+        "run",
+        str(app),
+        "--server.port",
+        str(args.port),
+        "--server.address",
+        args.host,
+        "--browser.gatherUsageStats",
+        "false",
+    ]
+    return subprocess.call(cmd)
+
+
+def cmd_api(args) -> int:
+    import uvicorn
+
+    uvicorn.run("shopstock.api:app", host=args.host, port=args.port)
+    return 0
+
+
+def cmd_summary(args) -> int:
+    from .ai import weekly_summary
+    from .planner import effective_settings
+    from .purchase_orders import send_email
+
+    with session_scope() as s:
+        text, provider = weekly_summary(s)
+        st = effective_settings(s)
+    print(text)
+    print(f"\n— written by: {provider}")
+    if args.email:
+        to = args.to or st.owner_email
+        if not to:
+            print("Set SSP_OWNER_EMAIL (or pass --to) to email the summary.", file=sys.stderr)
+            return 1
+        try:
+            send_email(st, to, f"Weekly stock & profit summary — {st.store_name}", text)
+        except Exception as e:  # noqa: BLE001
+            print(f"✘ Email failed: {e}", file=sys.stderr)
+            return 1
+        print(f"✔ Emailed to {to}")
+    return 0
+
+
+def cmd_ask(args) -> int:
+    from .ai import ask
+
+    with session_scope() as s:
+        a = ask(s, " ".join(args.question))
+    print(a.text)
+    print(f"\n— {a.provider}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="ssp", description="shop-stock-pilot — inventory + profit copilot")
     p.add_argument("--version", action="version", version=f"shop-stock-pilot {__version__}")
@@ -229,6 +294,25 @@ def build_parser() -> argparse.ArgumentParser:
     po = sub.add_parser("po", help="draft purchase orders (PDF + email text) for everything to reorder")
     po.add_argument("--out", default="exports/purchase_orders")
     po.set_defaults(func=cmd_po)
+
+    su = sub.add_parser("summary", help="weekly plain-English summary (optionally emailed)")
+    su.add_argument("--email", action="store_true", help="email it (needs SMTP settings)")
+    su.add_argument("--to", default=None, help="recipient (default: SSP_OWNER_EMAIL)")
+    su.set_defaults(func=cmd_summary)
+
+    ak = sub.add_parser("ask", help='ask a question, e.g. ssp ask "what should I reorder?"')
+    ak.add_argument("question", nargs="+")
+    ak.set_defaults(func=cmd_ask)
+
+    da = sub.add_parser("dashboard", help="open the dashboard in your browser")
+    da.add_argument("--port", type=int, default=8501)
+    da.add_argument("--host", default="localhost")
+    da.set_defaults(func=cmd_dashboard)
+
+    ap = sub.add_parser("api", help="run the REST API (docs at /docs)")
+    ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.set_defaults(func=cmd_api)
     return p
 
 

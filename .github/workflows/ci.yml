@@ -21,6 +21,6 @@ jobs:
       - name: Install
         run: pip install -e ".[dev]"
       - name: Lint
-        run: ruff check src tests
+        run: ruff check src tests dashboard
       - name: Tests
         run: pytest --cov=shopstock --cov-report=term-missing:skip-covered
